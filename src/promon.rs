@@ -25,9 +25,9 @@ use crate::crypto::fletcher64;
  * all the nonces are in that &nonce array btw
  */
 
-const NCC_ADDRESS: usize = 0x6a8080;
+const NCC_START: usize = 0x6a8080;
 const NCC_END: usize = 0x6a8246;
-const NCC_SIZE: usize = (NCC_END - NCC_ADDRESS + 1) as usize;
+const NCC_SIZE: usize = (NCC_END - NCC_START + 1) as usize;
 
 // All these are from that nonce array in the &nonce array from the chacha8 call in the constructor except TEXT
 const NCC_NONCE: [u8; 8] = [0x74, 0x08, 0x19, 0xeb, 0xc4, 0x09, 0x9f, 0x1a];
@@ -35,8 +35,8 @@ const GCC_NONCE: [u8; 8] = [0xee, 0x39, 0x65, 0x57, 0x20, 0x6a, 0x8f, 0xe6];
 const TEXT_NONCE: [u8; 8] = [0x81, 0x74, 0x0e, 0x98, 0x06, 0x6f, 0x9c, 0xa3];
 const RODATA_NONCE: [u8; 8] = [0xd1, 0xae, 0xc9, 0xc4, 0xac, 0x18, 0xd3, 0x96];
 
-const DESCRIPTOR_ADDRESS: usize = NCC_ADDRESS + 1;
-const TEXT_DESCRIPTOR_VA: usize = 0x6a6f78;
+const DESCRIPTOR_ADDRESS: usize = NCC_START + 1;
+const TEXT_DESCRIPTOR: usize = 0x6a6f78;
 
 #[repr(C)]
 struct Section {
@@ -176,7 +176,7 @@ fn decrypt_section(lib: &mut [u8], section: &Section, key: &[u8; 32], nonce: &[u
 
 pub fn decrypt(lib: &mut [u8]) -> io::Result<()> {
     let ncc = Section {
-        address: NCC_ADDRESS as u64,
+        address: NCC_START as u64,
         size: NCC_SIZE as u64,
     };
 
@@ -203,7 +203,7 @@ pub fn decrypt(lib: &mut [u8]) -> io::Result<()> {
     decrypt_section(lib, &descriptor.rodata, &get_rodata_key(v1), &RODATA_NONCE)?;
     println!("(promon-unpacker) decrypted .rodata!");
 
-    let salt = read_va(lib, TEXT_DESCRIPTOR_VA + 0x10)?;
+    let salt = read_va(lib, TEXT_DESCRIPTOR + 0x10)?;
 
     decrypt_section(lib, &descriptor.text, &get_text_key(checksum, salt), &TEXT_NONCE)?;
     println!("(promon-unpacker) decrypted .text!");
